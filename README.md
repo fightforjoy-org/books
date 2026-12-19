@@ -1,1 +1,67 @@
-# books
+# God Is Good — Fight For Joy
+
+A self-hosted flipbook reader for the 11-page booklet **God Is Good**. The site is static HTML, CSS, JavaScript, and page images. It is meant to be served by GitHub Pages at [https://books.fightforjoy.org](https://books.fightforjoy.org).
+
+## What this repository contains
+
+- `index.html` — the reader
+- `CNAME` — custom domain `books.fightforjoy.org`
+- `.nojekyll` — tells GitHub Pages to publish the files as-is
+- `assets/pages/` — retina-ready WebP renders of all 11 booklet pages
+- `assets/thumbs/` — thumbnail images for the page drawer
+- `assets/js/page-flip.browser.js` — local copy of [StPageFlip](https://github.com/Nodlik/StPageFlip) (MIT), with a slightly longer swipe window so slower phone swipes still turn the page
+- `assets/js/reader.js` and `assets/css/reader.css` — reader controls and styling
+
+There are no runtime CDN, font, or analytics requests. After the files are published, the reader keeps working even if third-party hosts disappear.
+
+## Booklet layout
+
+The PDF is a 5.5 × 8.5 inch booklet. The reader follows real booklet pairing:
+
+| View | Pages |
+| --- | --- |
+| Closed cover | Page 1 alone |
+| Desktop / landscape spreads | 2–3, 4–5, 6–7, 8–9, 10–11 |
+| Narrow / mobile | One page at a time, with swipe |
+
+Page 11 is the back cover and sits with page 10 on the final spread.
+
+## Reader controls
+
+- First / Previous / Next / Last
+- Page indicator (`Cover`, `2–3 / 11`, `10–11 / 11`, and single-page labels on mobile)
+- Zoom in, zoom out, and reset, with drag-to-pan while zoomed
+- Thumbnail drawer
+- Fullscreen
+- Copy link (includes the current page hash, such as `#cover` or `#page-10`)
+- Mouse click and drag, keyboard arrows, Home, End, Escape, and touch swipe
+
+## Local preview
+
+From the repository root:
+
+```bash
+python3 -m http.server 8080
+```
+
+Then open [http://localhost:8080](http://localhost:8080).
+
+## GitHub Pages
+
+1. Publish this repository from the `main` branch, root folder.
+2. Keep the `CNAME` file so GitHub Pages serves `books.fightforjoy.org`.
+3. Point the `books.fightforjoy.org` DNS record at GitHub Pages.
+
+The custom domain file contains exactly:
+
+```
+books.fightforjoy.org
+```
+
+## Regenerating page images
+
+The committed WebP files were rendered from the source booklet at 240 DPI (1320 × 2040 pixels). If the booklet PDF is updated, re-render each page to `assets/pages/page-01.webp` through `page-11.webp` and refresh the matching thumbnails.
+
+## License notes
+
+The reader code in this repository is provided for Fight For Joy. StPageFlip is bundled under the MIT license; see `assets/js/page-flip.LICENSE.txt`.
