@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>God Is Good — Fight For Joy</title>
+  <meta name="description" content="Read God Is Good, an 11-page booklet from Fight For Joy. A clear gospel booklet on the problem of our sin before a holy God, and the free gift of salvation in Jesus Christ.">
+  <meta name="theme-color" content="#1a120c">
+  <meta name="color-scheme" content="dark">
+  <link rel="canonical" href="https://books.fightforjoy.org/">
+
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Fight For Joy">
+  <meta property="og:title" content="God Is Good — Fight For Joy">
+  <meta property="og:description" content="Read God Is Good, an 11-page booklet from Fight For Joy. God is good — and that is a great problem for those who are not. The gospel answers with the gift of Jesus Christ.">
+  <meta property="og:url" content="https://books.fightforjoy.org/">
+  <meta property="og:image" content="https://books.fightforjoy.org/assets/og-cover.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Cover of the God Is Good booklet">
+
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="God Is Good — Fight For Joy">
+  <meta name="twitter:description" content="Read God Is Good, an 11-page booklet from Fight For Joy.">
+  <meta name="twitter:image" content="https://books.fightforjoy.org/assets/og-cover.jpg">
+
+  <link rel="icon" href="favicon.ico" sizes="32x32">
+  <link rel="icon" href="assets/favicon-64.png" type="image/png" sizes="64x64">
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+  <link rel="stylesheet" href="assets/css/reader.css">
+
+  <link rel="preload" as="image" href="assets/pages/page-01.webp" type="image/webp">
+  <link rel="preload" as="image" href="assets/pages/page-02.webp" type="image/webp">
+  <link rel="preload" as="image" href="assets/pages/page-03.webp" type="image/webp">
+</head>
+<body>
+  <a class="skip-link" href="#toolbar">Skip to reader controls</a>
+
+  <header class="masthead">
+    <p class="masthead-kicker">Fight For Joy</p>
+    <h1 class="masthead-title">God Is Good</h1>
+  </header>
+
+  <main class="stage" id="stage">
+    <div class="zoom-viewport" id="zoomViewport">
+      <div class="zoom-layer" id="zoomLayer">
+        <div class="book-shell" id="bookShell">
+          <div id="book" class="book" aria-label="God Is Good booklet"></div>
+          <div class="spine" id="spine" hidden aria-hidden="true"></div>
+        </div>
+      </div>
+      <div class="pan-layer" id="panLayer" hidden></div>
+    </div>
+    <p class="hint" id="hint">Click a page corner or drag to turn · Arrow keys also work</p>
+  </main>
+
+  <nav class="toolbar" id="toolbar" aria-label="Reader controls">
+    <div class="toolbar-group">
+      <button type="button" class="tool-btn" id="btnFirst" title="First page" aria-label="First page">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6h2v12H6zm3.5 6 8.5 6V6z"/></svg>
+      </button>
+      <button type="button" class="tool-btn" id="btnPrev" title="Previous page" aria-label="Previous page">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 6 8 12l7.5 6z"/></svg>
+      </button>
+      <p class="page-indicator" id="pageIndicator" aria-live="polite">Cover</p>
+      <button type="button" class="tool-btn" id="btnNext" title="Next page" aria-label="Next page">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 6 16 12l-7.5 6z"/></svg>
+      </button>
+      <button type="button" class="tool-btn" id="btnLast" title="Last page" aria-label="Last page">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 6h2v12h-2zM6 18l8.5-6L6 6z"/></svg>
+      </button>
+    </div>
+
+    <div class="toolbar-group">
+      <button type="button" class="tool-btn" id="btnZoomOut" title="Zoom out" aria-label="Zoom out">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11h14v2H5z"/></svg>
+      </button>
+      <button type="button" class="tool-btn zoom-reset" id="btnZoomReset" title="Reset zoom" aria-label="Reset zoom">100%</button>
+      <button type="button" class="tool-btn" id="btnZoomIn" title="Zoom in" aria-label="Zoom in">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z"/></svg>
+      </button>
+    </div>
+
+    <div class="toolbar-group">
+      <button type="button" class="tool-btn" id="btnThumbs" title="Thumbnails" aria-label="Show thumbnails" aria-expanded="false" aria-controls="thumbDrawer">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zm9 0h7v7h-7zM4 13h7v7H4zm9 0h7v7h-7z"/></svg>
+      </button>
+      <button type="button" class="tool-btn" id="btnFullscreen" title="Fullscreen" aria-label="Toggle fullscreen">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5v2H6v3zm11-5h5v5h-2V6h-3zM4 15h2v3h3v2H4zm14 3v-3h2v5h-5v-2z"/></svg>
+      </button>
+      <button type="button" class="tool-btn" id="btnCopy" title="Copy link" aria-label="Copy link to this page">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7h9a2 2 0 0 1 2 2v11H8a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2zm0 2v9h9V9zm-3 8H4V5a2 2 0 0 1 2-2h11v2H6z"/></svg>
+      </button>
+    </div>
+  </nav>
+
+  <div class="toast" id="toast" role="status" hidden></div>
+
+  <aside class="thumb-drawer" id="thumbDrawer" hidden>
+    <div class="thumb-drawer-bar">
+      <h2>Pages</h2>
+      <button type="button" class="tool-btn" id="btnThumbsClose" aria-label="Close thumbnails">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.4 5 5 6.4 10.6 12 5 17.6 6.4 19 12 13.4 17.6 19 19 17.6 13.4 12 19 6.4 17.6 5 12 10.6z"/></svg>
+      </button>
+    </div>
+    <div class="thumb-grid" id="thumbGrid"></div>
+  </aside>
+
+  <noscript>
+    <div class="noscript">
+      <p>JavaScript is required for the flipbook viewer. The booklet pages are shown below.</p>
+      <img src="assets/pages/page-01.webp" alt="Cover: The Problem — God is Good!">
+      <img src="assets/pages/page-02.webp" alt="Title and publication page">
+      <img src="assets/pages/page-03.webp" alt="Page 1">
+      <img src="assets/pages/page-04.webp" alt="Page 2">
+      <img src="assets/pages/page-05.webp" alt="Page 3">
+      <img src="assets/pages/page-06.webp" alt="Page 4">
+      <img src="assets/pages/page-07.webp" alt="Page 5">
+      <img src="assets/pages/page-08.webp" alt="Page 6">
+      <img src="assets/pages/page-09.webp" alt="Page 7">
+      <img src="assets/pages/page-10.webp" alt="Page 8">
+      <img src="assets/pages/page-11.webp" alt="Back cover">
+    </div>
+  </noscript>
+
+  <script src="assets/js/page-flip.browser.js"></script>
+  <script src="assets/js/reader.js"></script>
+</body>
+</html>
