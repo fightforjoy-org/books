@@ -251,6 +251,18 @@
     document.documentElement.style.setProperty("--app-height", Math.round(height) + "px");
   }
 
+  function resetViewportScroll() {
+    window.scrollTo(0, 0);
+    if (document.documentElement) {
+      document.documentElement.scrollTop = 0;
+      document.documentElement.scrollLeft = 0;
+    }
+    if (document.body) {
+      document.body.scrollTop = 0;
+      document.body.scrollLeft = 0;
+    }
+  }
+
   function refreshReaderLayout() {
     syncAppHeight();
     fitBookToStage();
@@ -339,6 +351,12 @@
     applyZoom();
   }
 
+  function setZoomPercent(percent) {
+    var pct = Number(percent);
+    if (!isFinite(pct)) pct = ZOOM_FIT * 100;
+    setZoom(clamp(pct, ZOOM_MIN * 100, ZOOM_MAX * 100) / 100);
+  }
+
   function resetZoom() {
     setZoom(ZOOM_FIT);
   }
@@ -364,7 +382,7 @@
     } else {
       nextPct = Math.ceil(pct / 10) * 10 - 10;
     }
-    setZoom(nextPct / 100);
+    setZoomPercent(nextPct);
   }
 
   function parseZoomInput(raw) {
@@ -376,20 +394,32 @@
     return value;
   }
 
+  function finishZoomEditing() {
+    zoomEditing = false;
+    resetViewportScroll();
+    refreshReaderLayout();
+  }
+
   function commitZoomInput() {
     var parsed = parseZoomInput(zoomInput.value);
-    zoomEditing = false;
     if (parsed == null) {
+      zoomEditing = false;
       syncZoomInput();
+      zoomInput.blur();
+      finishZoomEditing();
       return;
     }
-    setZoom(clamp(parsed, 50, 300) / 100);
+    zoomEditing = false;
+    setZoomPercent(parsed);
     zoomInput.blur();
+    finishZoomEditing();
   }
 
   function revertZoomInput() {
     zoomEditing = false;
     syncZoomInput();
+    zoomInput.blur();
+    finishZoomEditing();
   }
 
   function viewportCenter() {
@@ -841,13 +871,13 @@
       } else if (event.key === "Escape") {
         event.preventDefault();
         revertZoomInput();
-        zoomInput.blur();
       }
     });
 
     zoomInput.addEventListener("blur", function () {
-      if (!zoomEditing) return;
-      commitZoomInput();
+      if (zoomEditing) commitZoomInput();
+      resetViewportScroll();
+      refreshReaderLayout();
     });
   }
 
@@ -867,7 +897,13 @@
     window.addEventListener("resize", refreshReaderLayout);
     window.addEventListener("orientationchange", refreshReaderLayout);
     if (window.visualViewport) {
-      window.visualViewport.addEventListener("resize", refreshReaderLayout);
+      window.visualViewport.addEventListener("resize", function () {
+        if (!zoomEditing) resetViewportScroll();
+        refreshReaderLayout();
+      });
+      window.visualViewport.addEventListener("scroll", function () {
+        if (!zoomEditing) resetViewportScroll();
+      });
     }
     window.addEventListener("hashchange", function () {
       var target = pageFromHash();

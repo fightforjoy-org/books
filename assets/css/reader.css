@@ -34,6 +34,8 @@ body {
   height: var(--app-height, 100dvh);
   overflow: hidden;
   overscroll-behavior: none;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
   background: var(--bg-deep);
   color: var(--ink);
 }
@@ -313,9 +315,10 @@ body,
   border-radius: 10px;
   text-align: center;
   font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-  font-size: 0.78rem;
+  font-size: 16px;
   letter-spacing: 0.02em;
   cursor: text;
+  transform: none;
 }
 
 .zoom-input:hover,
@@ -326,6 +329,8 @@ body,
 }
 
 .zoom-input:focus {
+  font-size: 16px;
+  transform: none;
   box-shadow: inset 0 0 0 1px var(--gold);
 }
 
@@ -516,10 +521,12 @@ body,
     flex: 0 0 auto;
   }
 
-  .zoom-input {
+  .zoom-input,
+  .zoom-input:focus {
     width: 64px;
     height: 36px;
     font-size: 16px;
+    transform: none;
   }
 }
 
@@ -562,11 +569,13 @@ body,
     height: 18px;
   }
 
-  .zoom-input {
+  .zoom-input,
+  .zoom-input:focus {
     width: 62px;
     height: 32px;
     padding: 0 4px;
     font-size: 16px;
+    transform: none;
   }
 }
 
@@ -577,5 +586,13 @@ body,
 
   .masthead {
     display: none;
+  }
+}
+
+@media (pointer: coarse), (hover: none) {
+  .zoom-input,
+  .zoom-input:focus {
+    font-size: 16px;
+    transform: none;
   }
 }
