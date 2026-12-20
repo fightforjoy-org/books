@@ -21,7 +21,8 @@ The PDF is a 5.5 × 8.5 inch booklet. The reader follows real booklet pairing:
 | View | Pages |
 | --- | --- |
 | Closed cover | Page 1 alone |
-| Desktop / landscape spreads | 2–3, 4–5, 6–7, 8–9, 10–11 |
+| Desktop / tablet two-page spreads | 2–3, 4–5, 6–7, 8–9, 10–11 |
+| Single-page view | One centered page at a time |
 | Narrow / mobile | One page at a time, with swipe |
 
 Page 11 is the back cover and sits with page 10 on the final spread.
@@ -29,8 +30,9 @@ Page 11 is the back cover and sits with page 10 on the final spread.
 ## Reader controls
 
 - First / Previous / Next / Last
-- Page indicator (`Cover`, `2–3 / 11`, `10–11 / 11`, and single-page labels on mobile)
+- Page indicator (`Cover`, `2–3 / 11`, `10–11 / 11`, and single-page labels such as `4 / 11`)
 - Zoom in and out in 10% steps, type an exact zoom from 50% to 300%, pinch to zoom on touchscreens, and reset with Fit, double-tap, or by typing `100`. Drag to pan while zoomed above 100%.
+- Single-page / two-page spread toggle on tablet and desktop. Single-page view centers one page in the stage so zooming does not require panning across a spread. The toggle is hidden on narrow phones, which already use a single-page layout.
 - Thumbnail drawer
 - Fullscreen
 - Copy link (includes the current page hash, such as `#cover` or `#page-10`)

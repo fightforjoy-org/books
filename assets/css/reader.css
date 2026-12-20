@@ -316,6 +316,21 @@ input,
   cursor: default;
 }
 
+.tool-btn[aria-pressed="true"] {
+  background: var(--btn-hover);
+  color: var(--gold-strong);
+  box-shadow: inset 0 0 0 1px rgba(212, 180, 131, 0.45);
+}
+
+.tool-btn[hidden] {
+  display: none;
+}
+
+#btnViewMode .icon-single[hidden],
+#btnViewMode .icon-spread[hidden] {
+  display: none;
+}
+
 .tool-btn svg {
   width: 20px;
   height: 20px;

@@ -34,6 +34,11 @@
   var ZOOM_STEP = 0.1;
   var ZOOM_FIT = 1;
   var PAGE_RATIO = 550 / 850;
+  var SPREAD_MIN_WIDTH = 500;
+  var DEFAULT_MIN_WIDTH = 240;
+  var SINGLE_PAGE_MIN_WIDTH = 10000;
+  var VIEW_SPREAD = "spread";
+  var VIEW_SINGLE = "single";
 
   var stageEl = document.getElementById("stage");
   var bookEl = document.getElementById("book");
@@ -60,9 +65,14 @@
   var btnThumbsClose = document.getElementById("btnThumbsClose");
   var btnFullscreen = document.getElementById("btnFullscreen");
   var btnCopy = document.getElementById("btnCopy");
+  var btnViewMode = document.getElementById("btnViewMode");
+  var iconSpread = btnViewMode ? btnViewMode.querySelector(".icon-spread") : null;
+  var iconSingle = btnViewMode ? btnViewMode.querySelector(".icon-single") : null;
 
   var pageFlip = null;
   var orientation = "landscape";
+  var viewMode = VIEW_SPREAD;
+  var readingPage = 0;
   var zoom = 1;
   var panX = 0;
   var panY = 0;
@@ -94,6 +104,18 @@
     return pageFlip ? pageFlip.getCurrentPageIndex() : 0;
   }
 
+  function pageInCurrentSpread(page, index) {
+    if (isSinglePageView() || index <= 0) return page === index;
+    return page === index || page === index + 1;
+  }
+
+  function syncReadingPage() {
+    var index = currentIndex();
+    if (!pageInCurrentSpread(readingPage, index)) {
+      readingPage = index;
+    }
+  }
+
   function hashForPage(index) {
     var page = index + 1;
     if (page <= 1) return "#cover";
@@ -113,9 +135,18 @@
     return 0;
   }
 
+  function canUseSpread() {
+    var stageWidth = stageEl && stageEl.clientWidth ? stageEl.clientWidth : window.innerWidth;
+    return stageWidth >= SPREAD_MIN_WIDTH && window.innerWidth >= SPREAD_MIN_WIDTH;
+  }
+
+  function isSinglePageView() {
+    return !canUseSpread() || viewMode === VIEW_SINGLE;
+  }
+
   function spreadLabel(index) {
     var page = index + 1;
-    if (orientation === "portrait") {
+    if (isSinglePageView()) {
       if (page === 1) return "Cover";
       if (page === PAGE_COUNT) return "Back · 11 / 11";
       return page + " / 11";
@@ -136,9 +167,10 @@
 
   function updateIndicator() {
     var index = currentIndex();
+    syncReadingPage();
     indicator.textContent = spreadLabel(index);
     var atStart = index <= 0;
-    var atEnd = orientation === "portrait"
+    var atEnd = isSinglePageView()
       ? index >= PAGE_COUNT - 1
       : index >= PAGE_COUNT - 2;
     btnFirst.disabled = atStart;
@@ -148,11 +180,11 @@
     updateSpine();
     updateCoverAlign();
     updateThumbsCurrent();
-    updateHash(index);
+    updateHash(readingPage);
   }
 
   function updateCoverAlign() {
-    var closed = orientation === "landscape" && currentIndex() === 0;
+    var closed = !isSinglePageView() && currentIndex() === 0;
     bookShell.classList.toggle("is-closed-cover", closed);
     if (!closed || !pageFlip) {
       bookEl.style.transform = "";
@@ -171,7 +203,7 @@
       return;
     }
     var index = currentIndex();
-    var show = orientation === "landscape" && index > 0;
+    var show = !isSinglePageView() && index > 0;
     if (!show) {
       spineEl.hidden = true;
       return;
@@ -205,17 +237,67 @@
     spineEl.style.width = Math.max(18, rect.pageWidth * 0.06) + "px";
   }
 
-  function isPortraitLayout() {
-    var stageWidth = stageEl && stageEl.clientWidth ? stageEl.clientWidth : window.innerWidth;
-    if (stageWidth < 500 || window.innerWidth < 500) return true;
-    if (pageFlip && pageFlip.getOrientation) {
-      try {
-        return pageFlip.getOrientation() === "portrait";
-      } catch (err) {
-        /* Fall through to the last known orientation. */
-      }
+  function applyFlipViewSettings() {
+    if (!pageFlip || !pageFlip.getSettings) return;
+    var settings = pageFlip.getSettings();
+    settings.minWidth = canUseSpread() && viewMode === VIEW_SINGLE
+      ? SINGLE_PAGE_MIN_WIDTH
+      : DEFAULT_MIN_WIDTH;
+  }
+
+  function updateViewToggle() {
+    if (!btnViewMode) return;
+    var available = canUseSpread();
+    var single = viewMode === VIEW_SINGLE;
+    btnViewMode.hidden = !available;
+    btnViewMode.disabled = !available;
+    btnViewMode.setAttribute("aria-pressed", single ? "true" : "false");
+    if (single) {
+      btnViewMode.title = "Two-page spread";
+      btnViewMode.setAttribute("aria-label", "Switch to two-page spread");
+    } else {
+      btnViewMode.title = "Single-page view";
+      btnViewMode.setAttribute("aria-label", "Switch to single-page view");
     }
-    return orientation === "portrait" || window.innerWidth <= 720;
+    if (iconSpread) iconSpread.hidden = single;
+    if (iconSingle) iconSingle.hidden = !single;
+  }
+
+  function restoreCurrentPage(index) {
+    if (!pageFlip) return;
+    index = clamp(index, 0, PAGE_COUNT - 1);
+    try {
+      pageFlip.turnToPage(index);
+    } catch (err) {
+      pageFlip.flip(index);
+    }
+  }
+
+  function setViewMode(nextMode) {
+    if (!canUseSpread()) {
+      updateViewToggle();
+      return;
+    }
+    var page = readingPage;
+    viewMode = nextMode === VIEW_SINGLE ? VIEW_SINGLE : VIEW_SPREAD;
+    applyFlipViewSettings();
+    fitBookToStage();
+    if (pageFlip && pageFlip.getUI()) pageFlip.getUI().update();
+    restoreCurrentPage(page);
+    readingPage = page;
+    updateViewToggle();
+    updateIndicator();
+    scheduleLayoutRefresh();
+    if (zoom > ZOOM_FIT + 0.001) {
+      constrainPan();
+      applyZoom();
+    } else {
+      applyZoom();
+    }
+  }
+
+  function toggleViewMode() {
+    setViewMode(viewMode === VIEW_SINGLE ? VIEW_SPREAD : VIEW_SINGLE);
   }
 
   function availablePageBox() {
@@ -238,7 +320,7 @@
 
   function fitBookToStage() {
     var box = availablePageBox();
-    var aspect = isPortraitLayout() ? PAGE_RATIO : PAGE_RATIO * 2;
+    var aspect = isSinglePageView() ? PAGE_RATIO : PAGE_RATIO * 2;
     var fittedW = Math.min(box.width, box.height * aspect);
     var fittedH = aspect > 0 ? fittedW / aspect : 0;
     if (fittedW < 1 || fittedH < 1) return;
@@ -281,8 +363,10 @@
     resetViewportScroll();
     if (isBrowserZoomed()) return;
     syncAppHeight();
+    applyFlipViewSettings();
     fitBookToStage();
     if (pageFlip && pageFlip.getUI()) pageFlip.getUI().update();
+    updateViewToggle();
     scheduleLayoutRefresh();
     if (zoom > ZOOM_FIT) {
       constrainPan();
@@ -567,7 +651,7 @@
     var cards = thumbGrid.querySelectorAll(".thumb-card");
     for (var i = 0; i < cards.length; i++) {
       var page = parseInt(cards[i].getAttribute("data-page"), 10);
-      var current = orientation === "portrait"
+      var current = isSinglePageView()
         ? page === index
         : (index === 0 ? page === 0 : page === index || page === index + 1);
       cards[i].classList.toggle("is-current", current);
@@ -577,6 +661,7 @@
   function goToPage(index) {
     if (!pageFlip) return;
     index = clamp(index, 0, PAGE_COUNT - 1);
+    readingPage = index;
     pageFlip.flip(index);
   }
 
@@ -623,6 +708,7 @@
 
   function initFlipbook() {
     var startPage = pageFromHash();
+    readingPage = startPage;
     fitBookToStage();
     pageFlip = new St.PageFlip(bookEl, {
       width: 550,
@@ -648,14 +734,18 @@
 
     pageFlip.on("init", function (e) {
       orientation = e.data.mode;
+      applyFlipViewSettings();
       if (startPage > 0) pageFlip.turnToPage(startPage);
       fitBookToStage();
       if (pageFlip.getUI()) pageFlip.getUI().update();
+      if (startPage > 0) restoreCurrentPage(startPage);
+      updateViewToggle();
       updateIndicator();
       scheduleLayoutRefresh();
     });
 
     pageFlip.on("flip", function () {
+      if (isSinglePageView()) readingPage = currentIndex();
       updateIndicator();
       scheduleLayoutRefresh();
     });
@@ -666,7 +756,9 @@
 
     pageFlip.on("changeOrientation", function (e) {
       orientation = e.data.mode;
+      applyFlipViewSettings();
       fitBookToStage();
+      updateViewToggle();
       updateIndicator();
       scheduleLayoutRefresh();
     });
@@ -678,7 +770,7 @@
   }
 
   function copyLink() {
-    var url = location.origin + location.pathname + hashForPage(currentIndex());
+    var url = location.origin + location.pathname + hashForPage(readingPage);
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(url).then(function () {
         showToast("Link copied");
@@ -922,6 +1014,7 @@
     btnZoomIn.addEventListener("click", function () { stepZoom(1); });
     btnZoomOut.addEventListener("click", function () { stepZoom(-1); });
     btnZoomReset.addEventListener("click", function () { resetZoom(); });
+    if (btnViewMode) btnViewMode.addEventListener("click", toggleViewMode);
     btnThumbs.addEventListener("click", function () { setThumbsOpen(thumbDrawer.hidden); });
     btnThumbsClose.addEventListener("click", function () { setThumbsOpen(false); });
     btnFullscreen.addEventListener("click", toggleFullscreen);
@@ -942,7 +1035,7 @@
     }
     window.addEventListener("hashchange", function () {
       var target = pageFromHash();
-      if (pageFlip && target !== currentIndex()) goToPage(target);
+      if (pageFlip && target !== readingPage) goToPage(target);
     });
     bindPan();
     bindPinch();
@@ -966,6 +1059,7 @@
   bindUi();
   applyZoom();
   syncAppHeight();
+  updateViewToggle();
   fitBookToStage();
   initFlipbook();
 })();
