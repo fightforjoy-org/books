@@ -294,7 +294,7 @@
   function parseZoomInput(raw) {
     var text = String(raw || "").trim().replace(/%/g, "").replace(/\s+/g, "");
     if (!text) return null;
-    if (!/^\d{1,3}(?:\.\d+)?$/.test(text)) return null;
+    if (!/^\d+(?:\.\d+)?$/.test(text)) return null;
     var value = parseFloat(text);
     if (!isFinite(value)) return null;
     return value;
@@ -365,11 +365,17 @@
   function cancelPageGesture() {
     if (!pageFlip) return;
     try {
-      if (pageFlip.getState && pageFlip.getState() !== "read") {
-        var controller = pageFlip.getFlipController && pageFlip.getFlipController();
-        if (controller && controller.stopMove) controller.stopMove();
-      }
+      var ui = pageFlip.getUI && pageFlip.getUI();
+      var render = pageFlip.getRender && pageFlip.getRender();
+      var controller = pageFlip.getFlipController && pageFlip.getFlipController();
+      if (ui) ui.touchPoint = null;
       if (pageFlip.userStop) pageFlip.userStop({ x: 0, y: 0 }, true);
+      if (render) render.animation = null;
+      if (controller) {
+        if (controller.reset) controller.reset();
+        if (controller.setState) controller.setState("read");
+      }
+      if (ui && ui.update) ui.update();
     } catch (err) {
       /* Flipbook gesture cancel is best-effort. */
     }
@@ -650,49 +656,62 @@
   }
 
   function bindPinch() {
-    function rememberPointer(event) {
-      activePointers[event.pointerId] = { x: event.clientX, y: event.clientY };
+    function syncTouches(touchList) {
+      activePointers = {};
+      for (var i = 0; i < touchList.length; i++) {
+        var touch = touchList[i];
+        activePointers[touch.identifier] = { x: touch.clientX, y: touch.clientY };
+      }
     }
 
-    function forgetPointer(event) {
-      delete activePointers[event.pointerId];
+    function blockFlipbookTouch(event) {
+      event.preventDefault();
+      event.stopPropagation();
+      if (event.stopImmediatePropagation) event.stopImmediatePropagation();
     }
 
-    zoomViewport.addEventListener("pointerdown", function (event) {
-      rememberPointer(event);
-      if (pointerList().length >= 2) {
-        event.preventDefault();
-        event.stopPropagation();
+    function onTouchStart(event) {
+      if (!zoomViewport.contains(event.target) && event.target !== zoomViewport) return;
+      syncTouches(event.touches);
+      if (event.touches.length >= 2) {
+        blockFlipbookTouch(event);
         startPinch();
       }
-    }, true);
+    }
 
-    zoomViewport.addEventListener("pointermove", function (event) {
-      if (!activePointers[event.pointerId]) return;
-      rememberPointer(event);
-      if (pinchState && pointerList().length >= 2) {
-        event.preventDefault();
-        event.stopPropagation();
-        updatePinch();
+    function onTouchMove(event) {
+      if (pinchState || event.touches.length >= 2) {
+        syncTouches(event.touches);
+        blockFlipbookTouch(event);
+        if (event.touches.length >= 2) {
+          if (!pinchState) startPinch();
+          updatePinch();
+        }
+        return;
       }
-    }, true);
-
-    function releasePointer(event) {
-      if (!activePointers[event.pointerId]) return;
-      forgetPointer(event);
-      if (pinchState && pointerList().length < 2) {
-        endPinch();
+      if (zoom > ZOOM_FIT + 0.001) {
+        event.preventDefault();
       }
     }
 
-    zoomViewport.addEventListener("pointerup", releasePointer, true);
-    zoomViewport.addEventListener("pointercancel", releasePointer, true);
-
-    zoomViewport.addEventListener("touchmove", function (event) {
-      if (event.touches.length >= 2 || zoom > ZOOM_FIT + 0.001) {
-        event.preventDefault();
+    function onTouchEnd(event) {
+      var wasPinching = !!pinchState;
+      syncTouches(event.touches);
+      if (wasPinching) {
+        blockFlipbookTouch(event);
+        if (event.touches.length >= 2) {
+          startPinch();
+          updatePinch();
+        } else {
+          endPinch();
+        }
       }
-    }, { passive: false });
+    }
+
+    window.addEventListener("touchstart", onTouchStart, { capture: true, passive: false });
+    window.addEventListener("touchmove", onTouchMove, { capture: true, passive: false });
+    window.addEventListener("touchend", onTouchEnd, { capture: true, passive: false });
+    window.addEventListener("touchcancel", onTouchEnd, { capture: true, passive: false });
 
     function preventBrowserGesture(event) {
       event.preventDefault();
