@@ -83,6 +83,10 @@
   var activePointers = {};
   var lastTap = { time: 0, x: 0, y: 0 };
   var ignoreFlipUntil = 0;
+  var trackedPages = new Set();
+  var pendingCounts = [];
+  var goatcounterWaitTimer = 0;
+  var goatcounterWaitAttempts = 0;
 
   function pad(n) {
     return n < 10 ? "0" + n : String(n);
@@ -181,6 +185,88 @@
     updateCoverAlign();
     updateThumbsCurrent();
     updateHash(readingPage);
+    trackVisiblePages();
+  }
+
+  function goatcounterReady() {
+    try {
+      return !!(window.goatcounter && typeof window.goatcounter.count === "function");
+    } catch (err) {
+      return false;
+    }
+  }
+
+  function sendGoatCounter(vars) {
+    try {
+      if (!goatcounterReady()) return false;
+      window.goatcounter.count(vars);
+      return true;
+    } catch (err) {
+      return true;
+    }
+  }
+
+  function flushPendingCounts() {
+    if (!pendingCounts.length || !goatcounterReady()) return;
+    var queued = pendingCounts;
+    pendingCounts = [];
+    for (var i = 0; i < queued.length; i++) {
+      sendGoatCounter(queued[i]);
+    }
+  }
+
+  function scheduleGoatCounterFlush() {
+    if (goatcounterWaitTimer) return;
+    goatcounterWaitAttempts = 0;
+    goatcounterWaitTimer = setInterval(function () {
+      goatcounterWaitAttempts += 1;
+      if (goatcounterReady()) {
+        clearInterval(goatcounterWaitTimer);
+        goatcounterWaitTimer = 0;
+        flushPendingCounts();
+        return;
+      }
+      if (goatcounterWaitAttempts >= 50) {
+        clearInterval(goatcounterWaitTimer);
+        goatcounterWaitTimer = 0;
+        pendingCounts = [];
+      }
+    }, 100);
+  }
+
+  function countBookletPage(pageIndex) {
+    var page = pageIndex + 1;
+    if (page < 2 || page > PAGE_COUNT) return;
+    if (trackedPages.has(pageIndex)) return;
+    trackedPages.add(pageIndex);
+    var vars = {
+      path: "/page-" + page,
+      title: PAGE_LABELS[pageIndex] + " — God Is Good"
+    };
+    if (!sendGoatCounter(vars)) {
+      pendingCounts.push(vars);
+      scheduleGoatCounterFlush();
+    }
+  }
+
+  function visiblePageIndexes() {
+    var index = currentIndex();
+    if (isSinglePageView() || index <= 0) return [index];
+    var pages = [index];
+    if (index + 1 < PAGE_COUNT) pages.push(index + 1);
+    return pages;
+  }
+
+  function trackVisiblePages() {
+    try {
+      if (!pageFlip) return;
+      var pages = visiblePageIndexes();
+      for (var i = 0; i < pages.length; i++) {
+        countBookletPage(pages[i]);
+      }
+    } catch (err) {
+      /* Analytics must never interrupt the reader. */
+    }
   }
 
   function updateCoverAlign() {
