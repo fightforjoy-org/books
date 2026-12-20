@@ -181,25 +181,26 @@
     var rightPage = bookEl.querySelector(".page.--right.--simple") || bookEl.querySelector(".page.--right");
     var shellRect = bookShell.getBoundingClientRect();
 
+    var scale = zoom > 0 ? zoom : 1;
     if (leftPage && rightPage && leftPage.offsetWidth > 0 && rightPage.offsetWidth > 0) {
       var leftRect = leftPage.getBoundingClientRect();
       var rightRect = rightPage.getBoundingClientRect();
       var foldX = (leftRect.right + rightRect.left) / 2;
       spineEl.hidden = false;
-      spineEl.style.top = (Math.min(leftRect.top, rightRect.top) - shellRect.top) + "px";
-      spineEl.style.height = Math.max(leftRect.height, rightRect.height) + "px";
-      spineEl.style.left = (foldX - shellRect.left) + "px";
+      spineEl.style.top = ((Math.min(leftRect.top, rightRect.top) - shellRect.top) / scale) + "px";
+      spineEl.style.height = (Math.max(leftRect.height, rightRect.height) / scale) + "px";
+      spineEl.style.left = ((foldX - shellRect.left) / scale) + "px";
       spineEl.style.transform = "translate(-50%, 0)";
-      spineEl.style.width = Math.max(18, leftRect.width * 0.06) + "px";
+      spineEl.style.width = Math.max(18, (leftRect.width / scale) * 0.06) + "px";
       return;
     }
 
     var rect = pageFlip.getBoundsRect();
     var bookRect = bookEl.getBoundingClientRect();
     spineEl.hidden = false;
-    spineEl.style.top = (bookRect.top - shellRect.top) + rect.top + "px";
+    spineEl.style.top = ((bookRect.top - shellRect.top) / scale + rect.top) + "px";
     spineEl.style.height = rect.height + "px";
-    spineEl.style.left = (bookRect.left - shellRect.left + rect.left + rect.width / 2) + "px";
+    spineEl.style.left = ((bookRect.left - shellRect.left) / scale + rect.left + rect.width / 2) + "px";
     spineEl.style.transform = "translate(-50%, 0)";
     spineEl.style.width = Math.max(18, rect.pageWidth * 0.06) + "px";
   }
@@ -245,9 +246,22 @@
     bookShell.style.height = fittedH + "px";
   }
 
-  function syncAppHeight() {
+  function visualViewportScale() {
     var viewport = window.visualViewport;
-    var height = viewport && viewport.height ? viewport.height : window.innerHeight;
+    return viewport && viewport.scale ? viewport.scale : 1;
+  }
+
+  function isBrowserZoomed() {
+    return Math.abs(visualViewportScale() - 1) > 0.01;
+  }
+
+  function syncAppHeight() {
+    if (isBrowserZoomed()) return;
+    var viewport = window.visualViewport;
+    var height = window.innerHeight;
+    if (viewport && viewport.height && viewport.height < height) {
+      height = viewport.height;
+    }
     document.documentElement.style.setProperty("--app-height", Math.round(height) + "px");
   }
 
@@ -264,6 +278,8 @@
   }
 
   function refreshReaderLayout() {
+    resetViewportScroll();
+    if (isBrowserZoomed()) return;
     syncAppHeight();
     fitBookToStage();
     if (pageFlip && pageFlip.getUI()) pageFlip.getUI().update();
@@ -326,7 +342,10 @@
     btnZoomIn.disabled = zoom >= ZOOM_MAX - 0.001;
     btnZoomReset.disabled = Math.abs(zoom - ZOOM_FIT) < 0.001 && panX === 0 && panY === 0;
     var zoomed = zoom > ZOOM_FIT + 0.001;
+    stageEl.classList.toggle("is-zoomed", zoomed);
+    zoomViewport.classList.toggle("is-zoomed", zoomed);
     panLayer.hidden = !zoomed;
+    resetViewportScroll();
     hintEl.textContent = zoomed
       ? "Drag to pan · Double-click or Fit to reset zoom"
       : "Click a page corner or drag to turn · Arrow keys also work";
@@ -349,6 +368,7 @@
       constrainPan();
     }
     applyZoom();
+    scheduleLayoutRefresh();
   }
 
   function setZoomPercent(percent) {
@@ -533,6 +553,7 @@
       constrainPan();
       applyZoom();
     }
+    scheduleLayoutRefresh();
   }
 
   function setThumbsOpen(open) {
@@ -839,6 +860,18 @@
     zoomViewport.addEventListener("gesturestart", preventBrowserGesture);
     zoomViewport.addEventListener("gesturechange", preventBrowserGesture);
     zoomViewport.addEventListener("gestureend", preventBrowserGesture);
+    document.addEventListener("gesturestart", preventBrowserGesture);
+    document.addEventListener("gesturechange", preventBrowserGesture);
+    document.addEventListener("gestureend", preventBrowserGesture);
+
+    function preventShellScroll(event) {
+      var target = event.target;
+      if (target && target.closest && target.closest(".thumb-grid, .zoom-input")) return;
+      if (target && target.closest && target.closest(".stage") && zoom <= ZOOM_FIT + 0.001) return;
+      event.preventDefault();
+    }
+
+    document.addEventListener("touchmove", preventShellScroll, { capture: true, passive: false });
   }
 
   function maybeResetFromTap(event) {
@@ -896,13 +929,15 @@
     document.addEventListener("keydown", onKey);
     window.addEventListener("resize", refreshReaderLayout);
     window.addEventListener("orientationchange", refreshReaderLayout);
+    window.addEventListener("scroll", resetViewportScroll, { passive: true });
     if (window.visualViewport) {
       window.visualViewport.addEventListener("resize", function () {
-        if (!zoomEditing) resetViewportScroll();
+        resetViewportScroll();
+        if (isBrowserZoomed()) return;
         refreshReaderLayout();
       });
       window.visualViewport.addEventListener("scroll", function () {
-        if (!zoomEditing) resetViewportScroll();
+        resetViewportScroll();
       });
     }
     window.addEventListener("hashchange", function () {
