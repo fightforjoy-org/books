@@ -70,6 +70,7 @@
   var pinchState = null;
   var activePointers = {};
   var lastTap = { time: 0, x: 0, y: 0 };
+  var ignoreFlipUntil = 0;
 
   function pad(n) {
     return n < 10 ? "0" + n : String(n);
@@ -278,6 +279,19 @@
 
   function resetZoom() {
     setZoom(ZOOM_FIT);
+  }
+
+  function suppressPageTurn() {
+    ignoreFlipUntil = Date.now() + 500;
+    cancelPageGesture();
+  }
+
+  function shouldIgnoreFlipEvent(event) {
+    if (Date.now() >= ignoreFlipUntil) return false;
+    if (event.target && event.target.closest && event.target.closest(".toolbar, .thumb-drawer, .zoom-input")) {
+      return false;
+    }
+    return true;
   }
 
   function stepZoom(direction) {
@@ -673,13 +687,17 @@
     function onTouchStart(event) {
       if (!zoomViewport.contains(event.target) && event.target !== zoomViewport) return;
       syncTouches(event.touches);
-      if (event.touches.length >= 2) {
+      if (shouldIgnoreFlipEvent(event) || event.touches.length >= 2) {
         blockFlipbookTouch(event);
-        startPinch();
+        if (event.touches.length >= 2) startPinch();
       }
     }
 
     function onTouchMove(event) {
+      if (shouldIgnoreFlipEvent(event)) {
+        blockFlipbookTouch(event);
+        return;
+      }
       if (pinchState || event.touches.length >= 2) {
         syncTouches(event.touches);
         blockFlipbookTouch(event);
@@ -697,6 +715,11 @@
     function onTouchEnd(event) {
       var wasPinching = !!pinchState;
       syncTouches(event.touches);
+      if (shouldIgnoreFlipEvent(event)) {
+        blockFlipbookTouch(event);
+        if (wasPinching && event.touches.length < 2) endPinch();
+        return;
+      }
       if (wasPinching) {
         blockFlipbookTouch(event);
         if (event.touches.length >= 2) {
@@ -733,6 +756,7 @@
     if (!isDouble) return;
     lastTap.time = 0;
     if (Math.abs(zoom - ZOOM_FIT) > 0.001) {
+      suppressPageTurn();
       resetZoom();
     }
   }
@@ -793,9 +817,16 @@
     bindZoomInput();
     zoomViewport.addEventListener("dblclick", function (event) {
       event.preventDefault();
+      suppressPageTurn();
       resetZoom();
     });
     zoomViewport.addEventListener("pointerup", maybeResetFromTap);
+    window.addEventListener("click", function (event) {
+      if (!shouldIgnoreFlipEvent(event)) return;
+      event.preventDefault();
+      event.stopPropagation();
+      if (event.stopImmediatePropagation) event.stopImmediatePropagation();
+    }, true);
   }
 
   buildPages();
