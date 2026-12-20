@@ -30,7 +30,7 @@ Page 11 is the back cover and sits with page 10 on the final spread.
 
 - First / Previous / Next / Last
 - Page indicator (`Cover`, `2–3 / 11`, `10–11 / 11`, and single-page labels on mobile)
-- Zoom in, zoom out, and reset, with drag-to-pan while zoomed
+- Zoom in and out in 10% steps, type an exact zoom from 50% to 300%, pinch to zoom on touchscreens, and reset with Fit, double-tap, or by typing `100`. Drag to pan while zoomed above 100%.
 - Thumbnail drawer
 - Fullscreen
 - Copy link (includes the current page hash, such as `#cover` or `#page-10`)
