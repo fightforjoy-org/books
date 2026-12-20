@@ -12,7 +12,9 @@ A self-hosted flipbook reader for the 11-page booklet **God Is Good**. The site 
 - `assets/js/page-flip.browser.js` — local copy of [StPageFlip](https://github.com/Nodlik/StPageFlip) (MIT), with a slightly longer swipe window so slower phone swipes still turn the page
 - `assets/js/reader.js` and `assets/css/reader.css` — reader controls and styling
 
-There are no runtime CDN, font, or analytics requests. After the files are published, the reader keeps working even if third-party hosts disappear.
+The reader loads a cookie-free [GoatCounter](https://www.goatcounter.com) script from `gc.zgo.at` so visits, referrers, campaigns, devices, and locations can be counted without cookies. Page turns also send virtual paths `/page-2` through `/page-11` once per page per session, so the dashboard can show how far readers flip into the booklet. If GoatCounter is blocked or unavailable, the flipbook still works normally.
+
+There are no runtime font requests. After the files are published, the reader keeps working even if the analytics host disappears.
 
 ## Booklet layout
 
