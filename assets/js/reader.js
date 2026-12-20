@@ -33,7 +33,9 @@
   var ZOOM_MAX = 3;
   var ZOOM_STEP = 0.1;
   var ZOOM_FIT = 1;
+  var PAGE_RATIO = 550 / 850;
 
+  var stageEl = document.getElementById("stage");
   var bookEl = document.getElementById("book");
   var bookShell = document.getElementById("bookShell");
   var spineEl = document.getElementById("spine");
@@ -200,6 +202,66 @@
     spineEl.style.left = (bookRect.left - shellRect.left + rect.left + rect.width / 2) + "px";
     spineEl.style.transform = "translate(-50%, 0)";
     spineEl.style.width = Math.max(18, rect.pageWidth * 0.06) + "px";
+  }
+
+  function isPortraitLayout() {
+    var stageWidth = stageEl && stageEl.clientWidth ? stageEl.clientWidth : window.innerWidth;
+    if (stageWidth < 500 || window.innerWidth < 500) return true;
+    if (pageFlip && pageFlip.getOrientation) {
+      try {
+        return pageFlip.getOrientation() === "portrait";
+      } catch (err) {
+        /* Fall through to the last known orientation. */
+      }
+    }
+    return orientation === "portrait" || window.innerWidth <= 720;
+  }
+
+  function availablePageBox() {
+    var style = window.getComputedStyle(stageEl);
+    var padX = (parseFloat(style.paddingLeft) || 0) + (parseFloat(style.paddingRight) || 0);
+    var padY = (parseFloat(style.paddingTop) || 0) + (parseFloat(style.paddingBottom) || 0);
+    var hintSpace = 0;
+    if (hintEl && window.getComputedStyle(hintEl).display !== "none") {
+      var hintStyle = window.getComputedStyle(hintEl);
+      hintSpace = hintEl.offsetHeight
+        + (parseFloat(hintStyle.marginTop) || 0)
+        + (parseFloat(hintStyle.marginBottom) || 0);
+    }
+    var width = Math.max(0, stageEl.clientWidth - padX);
+    var height = Math.max(0, stageEl.clientHeight - padY - hintSpace);
+    if (zoomViewport.clientWidth > 0) width = Math.min(width, zoomViewport.clientWidth);
+    if (zoomViewport.clientHeight > 0) height = Math.min(height, zoomViewport.clientHeight);
+    return { width: width, height: height };
+  }
+
+  function fitBookToStage() {
+    var box = availablePageBox();
+    var aspect = isPortraitLayout() ? PAGE_RATIO : PAGE_RATIO * 2;
+    var fittedW = Math.min(box.width, box.height * aspect);
+    var fittedH = aspect > 0 ? fittedW / aspect : 0;
+    if (fittedW < 1 || fittedH < 1) return;
+    bookShell.style.width = fittedW + "px";
+    bookShell.style.height = fittedH + "px";
+  }
+
+  function syncAppHeight() {
+    var viewport = window.visualViewport;
+    var height = viewport && viewport.height ? viewport.height : window.innerHeight;
+    document.documentElement.style.setProperty("--app-height", Math.round(height) + "px");
+  }
+
+  function refreshReaderLayout() {
+    syncAppHeight();
+    fitBookToStage();
+    if (pageFlip && pageFlip.getUI()) pageFlip.getUI().update();
+    scheduleLayoutRefresh();
+    if (zoom > ZOOM_FIT) {
+      constrainPan();
+      applyZoom();
+    } else {
+      applyZoom();
+    }
   }
 
   function scheduleLayoutRefresh() {
@@ -510,13 +572,14 @@
 
   function initFlipbook() {
     var startPage = pageFromHash();
+    fitBookToStage();
     pageFlip = new St.PageFlip(bookEl, {
       width: 550,
       height: 850,
       size: "stretch",
-      minWidth: 340,
+      minWidth: 240,
       maxWidth: 900,
-      minHeight: 280,
+      minHeight: 200,
       maxHeight: 1400,
       showCover: true,
       usePortrait: true,
@@ -535,6 +598,8 @@
     pageFlip.on("init", function (e) {
       orientation = e.data.mode;
       if (startPage > 0) pageFlip.turnToPage(startPage);
+      fitBookToStage();
+      if (pageFlip.getUI()) pageFlip.getUI().update();
       updateIndicator();
       scheduleLayoutRefresh();
     });
@@ -550,6 +615,7 @@
 
     pageFlip.on("changeOrientation", function (e) {
       orientation = e.data.mode;
+      fitBookToStage();
       updateIndicator();
       scheduleLayoutRefresh();
     });
@@ -798,16 +864,11 @@
     btnFullscreen.addEventListener("click", toggleFullscreen);
     btnCopy.addEventListener("click", copyLink);
     document.addEventListener("keydown", onKey);
-    window.addEventListener("resize", function () {
-      if (pageFlip && pageFlip.getUI()) pageFlip.getUI().update();
-      scheduleLayoutRefresh();
-      if (zoom > ZOOM_FIT) {
-        constrainPan();
-        applyZoom();
-      } else {
-        applyZoom();
-      }
-    });
+    window.addEventListener("resize", refreshReaderLayout);
+    window.addEventListener("orientationchange", refreshReaderLayout);
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener("resize", refreshReaderLayout);
+    }
     window.addEventListener("hashchange", function () {
       var target = pageFromHash();
       if (pageFlip && target !== currentIndex()) goToPage(target);
@@ -833,5 +894,7 @@
   buildThumbs();
   bindUi();
   applyZoom();
+  syncAppHeight();
+  fitBookToStage();
   initFlipbook();
 })();
