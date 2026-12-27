@@ -27,8 +27,9 @@ The reader loads a cookie-free [GoatCounter](https://www.goatcounter.com) script
 | Page 7 | `/booklet/page-7` | Page 7 |
 | Page 8 | `/booklet/page-8` | Page 8 |
 | Back cover | `/booklet/back-cover` | Back cover |
+| Resources modal | `/booklet/resources` | Resources & Next Steps |
 
-Typing `booklet` in GoatCounter’s Filter paths box shows the inner pages together. These paths do not reuse the older `/page-2` through `/page-11` rows, which counted physical sheets and sat two numbers ahead of the printed page numbers. URL hashes such as `#cover`, `#page-4`, and `#back` are unchanged. If GoatCounter is blocked or unavailable, the flipbook still works normally.
+Typing `booklet` in GoatCounter’s Filter paths box shows the inner pages together. These paths do not reuse the older `/page-2` through `/page-11` rows, which counted physical sheets and sat two numbers ahead of the printed page numbers. Opening the Resources & Next Steps panel sends `/booklet/resources` and does not change the existing cover, title, inner-page, or back-cover counts. URL hashes such as `#cover`, `#page-4`, and `#back` are unchanged. If GoatCounter is blocked or unavailable, the flipbook still works normally.
 
 There are no runtime font requests. After the files are published, the reader keeps working even if the analytics host disappears.
 
@@ -54,7 +55,9 @@ Page 11 is the back cover and sits with page 10 on the final spread.
 - Thumbnail drawer
 - Fullscreen
 - Copy link (includes the current page hash, such as `#cover` or `#page-10`)
-- Mouse click and drag, keyboard arrows, Home, End, Escape, and touch swipe
+- Resources, which opens a Resources & Next Steps panel with further reading and ways to connect
+- On the back cover, a prompt below the booklet that opens the same panel
+- Mouse click and drag, keyboard arrows, Home, End, Escape, and touch swipe. While the resources panel is open, Escape closes it and arrow keys do not turn pages.
 
 ## Local preview
 

@@ -68,6 +68,15 @@
   var btnViewMode = document.getElementById("btnViewMode");
   var iconSpread = btnViewMode ? btnViewMode.querySelector(".icon-spread") : null;
   var iconSingle = btnViewMode ? btnViewMode.querySelector(".icon-single") : null;
+  var btnResources = document.getElementById("btnResources");
+  var btnResourcesPrompt = document.getElementById("btnResourcesPrompt");
+  var resourcesPrompt = document.getElementById("resourcesPrompt");
+  var resourcesModal = document.getElementById("resourcesModal");
+  var resourcesBackdrop = document.getElementById("resourcesBackdrop");
+  var resourcesPanel = document.getElementById("resourcesPanel");
+  var btnResourcesClose = document.getElementById("btnResourcesClose");
+  var mastheadEl = document.querySelector(".masthead");
+  var toolbarEl = document.getElementById("toolbar");
 
   var pageFlip = null;
   var orientation = "landscape";
@@ -87,6 +96,9 @@
   var pendingCounts = [];
   var goatcounterWaitTimer = 0;
   var goatcounterWaitAttempts = 0;
+  var resourcesOpen = false;
+  var resourcesLastFocus = null;
+  var resourcesPromptVisible = false;
 
   function pad(n) {
     return n < 10 ? "0" + n : String(n);
@@ -186,6 +198,7 @@
     updateThumbsCurrent();
     updateHash(readingPage);
     trackVisiblePages();
+    updateResourcesPrompt();
   }
 
   function goatcounterReady() {
@@ -275,6 +288,101 @@
       }
     } catch (err) {
       /* Analytics must never interrupt the reader. */
+    }
+  }
+
+  function countResourcesOpen() {
+    try {
+      var vars = {
+        path: "/booklet/resources",
+        title: "Resources & Next Steps"
+      };
+      if (!sendGoatCounter(vars)) {
+        pendingCounts.push(vars);
+        scheduleGoatCounterFlush();
+      }
+    } catch (err) {
+      /* Analytics must never interrupt the reader. */
+    }
+  }
+
+  function isBackCoverVisible() {
+    if (!pageFlip) return false;
+    var index = currentIndex();
+    if (isSinglePageView() || index <= 0) return index === PAGE_COUNT - 1;
+    return pageInCurrentSpread(PAGE_COUNT - 1, index);
+  }
+
+  function updateResourcesPrompt() {
+    if (!resourcesPrompt) return;
+    var show = isBackCoverVisible();
+    if (show === resourcesPromptVisible && resourcesPrompt.hidden === !show) return;
+    resourcesPromptVisible = show;
+    resourcesPrompt.hidden = !show;
+    fitBookToStage();
+    if (pageFlip && pageFlip.getUI()) pageFlip.getUI().update();
+    scheduleLayoutRefresh();
+  }
+
+  function resourcesFocusable() {
+    if (!resourcesPanel) return [];
+    return Array.prototype.slice.call(
+      resourcesPanel.querySelectorAll('a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])')
+    ).filter(function (el) {
+      return !el.hidden && el.offsetParent !== null;
+    });
+  }
+
+  function setReaderInert(inert) {
+    var nodes = [mastheadEl, stageEl, toolbarEl, thumbDrawer];
+    for (var i = 0; i < nodes.length; i++) {
+      if (!nodes[i]) continue;
+      if (inert) nodes[i].setAttribute("inert", "");
+      else nodes[i].removeAttribute("inert");
+    }
+  }
+
+  function setResourcesOpen(open, opener) {
+    if (!resourcesModal) return;
+    open = !!open;
+    if (open === resourcesOpen) return;
+    resourcesOpen = open;
+    resourcesModal.hidden = !open;
+    document.body.classList.toggle("resources-open", open);
+    if (btnResources) btnResources.setAttribute("aria-expanded", open ? "true" : "false");
+    if (open) {
+      resourcesLastFocus = opener || document.activeElement;
+      if (thumbDrawer && !thumbDrawer.hidden) setThumbsOpen(false);
+      setReaderInert(true);
+      countResourcesOpen();
+      if (btnResourcesClose) btnResourcesClose.focus();
+      else if (resourcesPanel) resourcesPanel.focus();
+      return;
+    }
+    setReaderInert(false);
+    var restore = resourcesLastFocus;
+    resourcesLastFocus = null;
+    if (restore && typeof restore.focus === "function") {
+      try { restore.focus(); } catch (err) { /* Focus restore is best-effort. */ }
+    }
+  }
+
+  function trapResourcesFocus(event) {
+    if (!resourcesOpen || event.key !== "Tab") return;
+    var items = resourcesFocusable();
+    if (!items.length) {
+      event.preventDefault();
+      if (resourcesPanel) resourcesPanel.focus();
+      return;
+    }
+    var first = items[0];
+    var last = items[items.length - 1];
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first.focus();
     }
   }
 
@@ -406,8 +514,15 @@
         + (parseFloat(hintStyle.marginTop) || 0)
         + (parseFloat(hintStyle.marginBottom) || 0);
     }
+    var promptSpace = 0;
+    if (resourcesPrompt && !resourcesPrompt.hidden && window.getComputedStyle(resourcesPrompt).display !== "none") {
+      var promptStyle = window.getComputedStyle(resourcesPrompt);
+      promptSpace = resourcesPrompt.offsetHeight
+        + (parseFloat(promptStyle.marginTop) || 0)
+        + (parseFloat(promptStyle.marginBottom) || 0);
+    }
     var width = Math.max(0, stageEl.clientWidth - padX);
-    var height = Math.max(0, stageEl.clientHeight - padY - hintSpace);
+    var height = Math.max(0, stageEl.clientHeight - padY - hintSpace - promptSpace);
     if (zoomViewport.clientWidth > 0) width = Math.min(width, zoomViewport.clientWidth);
     if (zoomViewport.clientHeight > 0) height = Math.min(height, zoomViewport.clientHeight);
     return { width: width, height: height };
@@ -567,7 +682,7 @@
 
   function shouldIgnoreFlipEvent(event) {
     if (Date.now() >= ignoreFlipUntil) return false;
-    if (event.target && event.target.closest && event.target.closest(".toolbar, .thumb-drawer, .zoom-input")) {
+    if (event.target && event.target.closest && event.target.closest(".toolbar, .thumb-drawer, .zoom-input, .resources-modal, .resources-prompt")) {
       return false;
     }
     return true;
@@ -905,6 +1020,26 @@
     var tag = (event.target && event.target.tagName) || "";
     if (tag === "INPUT" || tag === "TEXTAREA") return;
 
+    if (resourcesOpen) {
+      if (event.key === "Escape") {
+        setResourcesOpen(false);
+        event.preventDefault();
+        return;
+      }
+      if (event.key === "Tab") {
+        trapResourcesFocus(event);
+        return;
+      }
+      if (
+        event.key === "ArrowRight" || event.key === "ArrowLeft"
+        || event.key === "PageDown" || event.key === "PageUp"
+        || event.key === "Home" || event.key === "End"
+      ) {
+        event.preventDefault();
+      }
+      return;
+    }
+
     if (event.key === "Escape") {
       if (!thumbDrawer.hidden) {
         setThumbsOpen(false);
@@ -1053,7 +1188,7 @@
 
     function preventShellScroll(event) {
       var target = event.target;
-      if (target && target.closest && target.closest(".thumb-grid, .zoom-input")) return;
+      if (target && target.closest && target.closest(".thumb-grid, .zoom-input, .resources-panel")) return;
       if (target && target.closest && target.closest(".stage") && zoom <= ZOOM_FIT + 0.001) return;
       event.preventDefault();
     }
@@ -1063,7 +1198,7 @@
 
   function maybeResetFromTap(event) {
     if (pinchState || zoomEditing) return;
-    if (event.target && event.target.closest && event.target.closest(".toolbar, .thumb-drawer, .zoom-input")) return;
+    if (event.target && event.target.closest && event.target.closest(".toolbar, .thumb-drawer, .zoom-input, .resources-modal, .resources-prompt")) return;
     var now = Date.now();
     var dx = event.clientX - lastTap.x;
     var dy = event.clientY - lastTap.y;
@@ -1114,6 +1249,26 @@
     btnThumbsClose.addEventListener("click", function () { setThumbsOpen(false); });
     btnFullscreen.addEventListener("click", toggleFullscreen);
     btnCopy.addEventListener("click", copyLink);
+    if (btnResources) {
+      btnResources.addEventListener("click", function () {
+        setResourcesOpen(true, btnResources);
+      });
+    }
+    if (btnResourcesPrompt) {
+      btnResourcesPrompt.addEventListener("click", function () {
+        setResourcesOpen(true, btnResourcesPrompt);
+      });
+    }
+    if (btnResourcesClose) {
+      btnResourcesClose.addEventListener("click", function () {
+        setResourcesOpen(false);
+      });
+    }
+    if (resourcesBackdrop) {
+      resourcesBackdrop.addEventListener("click", function () {
+        setResourcesOpen(false);
+      });
+    }
     document.addEventListener("keydown", onKey);
     window.addEventListener("resize", refreshReaderLayout);
     window.addEventListener("orientationchange", refreshReaderLayout);
