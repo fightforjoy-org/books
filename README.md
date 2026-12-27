@@ -12,7 +12,23 @@ A self-hosted flipbook reader for the 11-page booklet **God Is Good**. The site 
 - `assets/js/page-flip.browser.js` — local copy of [StPageFlip](https://github.com/Nodlik/StPageFlip) (MIT), with a slightly longer swipe window so slower phone swipes still turn the page
 - `assets/js/reader.js` and `assets/css/reader.css` — reader controls and styling
 
-The reader loads a cookie-free [GoatCounter](https://www.goatcounter.com) script from `gc.zgo.at` so visits, referrers, campaigns, devices, and locations can be counted without cookies. Page turns also send virtual paths `/page-2` through `/page-11` once per page per session, so the dashboard can show how far readers flip into the booklet. If GoatCounter is blocked or unavailable, the flipbook still works normally.
+The reader loads a cookie-free [GoatCounter](https://www.goatcounter.com) script from `gc.zgo.at` so visits, referrers, campaigns, devices, and locations can be counted without cookies. The cover stays the normal `/` visit. Page turns send virtual paths that match the printed booklet names, once per page per visit, so the dashboard is easy to read and filter:
+
+| Booklet page | GoatCounter path | Title |
+| --- | --- | --- |
+| Cover | `/` | God Is Good — Fight For Joy |
+| Title page | `/booklet/title` | Title page |
+| Page 1 | `/booklet/page-1` | Page 1 |
+| Page 2 | `/booklet/page-2` | Page 2 |
+| Page 3 | `/booklet/page-3` | Page 3 |
+| Page 4 | `/booklet/page-4` | Page 4 |
+| Page 5 | `/booklet/page-5` | Page 5 |
+| Page 6 | `/booklet/page-6` | Page 6 |
+| Page 7 | `/booklet/page-7` | Page 7 |
+| Page 8 | `/booklet/page-8` | Page 8 |
+| Back cover | `/booklet/back-cover` | Back cover |
+
+Typing `booklet` in GoatCounter’s Filter paths box shows the inner pages together. These paths do not reuse the older `/page-2` through `/page-11` rows, which counted physical sheets and sat two numbers ahead of the printed page numbers. URL hashes such as `#cover`, `#page-4`, and `#back` are unchanged. If GoatCounter is blocked or unavailable, the flipbook still works normally.
 
 There are no runtime font requests. After the files are published, the reader keeps working even if the analytics host disappears.
 
