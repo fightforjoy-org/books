@@ -234,14 +234,23 @@
     }, 100);
   }
 
+  function goatcounterPagePath(pageIndex) {
+    if (pageIndex === 1) return "/booklet/title";
+    if (pageIndex === PAGE_COUNT - 1) return "/booklet/back-cover";
+    if (pageIndex >= 2 && pageIndex < PAGE_COUNT - 1) {
+      return "/booklet/page-" + (pageIndex - 1);
+    }
+    return null;
+  }
+
   function countBookletPage(pageIndex) {
-    var page = pageIndex + 1;
-    if (page < 2 || page > PAGE_COUNT) return;
+    var path = goatcounterPagePath(pageIndex);
+    if (!path) return;
     if (trackedPages.has(pageIndex)) return;
     trackedPages.add(pageIndex);
     var vars = {
-      path: "/page-" + page,
-      title: PAGE_LABELS[pageIndex] + " — God Is Good"
+      path: path,
+      title: PAGE_LABELS[pageIndex]
     };
     if (!sendGoatCounter(vars)) {
       pendingCounts.push(vars);
