@@ -201,6 +201,10 @@ body,
   overflow: hidden;
 }
 
+.page[data-density="hard"] {
+  background: #0a0a0a;
+}
+
 .page img {
   display: block;
   width: 100%;
